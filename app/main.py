@@ -2,9 +2,11 @@ import argparse
 import os
 import sys
 import json 
+import subprocess
 
 from openai import OpenAI
 from pathlib import Path
+
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
