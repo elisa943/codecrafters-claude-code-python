@@ -56,7 +56,7 @@ def main():
         file_content = Path(file_path).read_text()
         messages.append({
             "role": "assistant",
-            "content": null,
+            "content": None,
             "tool_calls": [
                 {
                 "id": "call_abc123",
@@ -70,6 +70,8 @@ def main():
         })
         
         tool_calls = messages[-1].tool_calls
+
+    print(messages[-1].content)
 
     # if message.tool_calls:
     #     # Handle tool calls
