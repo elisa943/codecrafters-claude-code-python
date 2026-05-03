@@ -45,19 +45,43 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
-    messages = [[{"role": "user", "content": args.p}]]
-    tool_calls = messages[0].tool_calls
+    messages = [{"role": "user", "content": args.p}]
+    tool_calls = messages.tool_calls
 
     while tool_calls is not None and len(tool_calls) > 0:
-        tool_call = messages[-1].tool_calls[0]
-        function_name = tool_call[0].function.name
-        arguments = json.loads(tool_call[0].function.arguments)
-        file_path = arguments["file_path"]
-        file_content = Path(file_path).read_text()
-        messages.append({"role": "tool", "content": file_content})
-        tool_calls = messages[-1].tool_calls[0]
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=[{
+                "type": "function",
+                "function": {
+                    "name": "Read",
+                    "description": "Read and return the contents of a file",
+                    "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                        "type": "string",
+                        "description": "The path to the file to read"
+                        }
+                    },
+                    "required": ["file_path"]
+                    }
+                }
+            }]
+        )
+        if messages.tool_calls:
+            tool_call = messages.tool_calls[0]
+            function_name = tool_call[0].function.name
+            arguments = json.loads(tool_call[0].function.arguments)
+            file_path = arguments["file_path"]
+            file_content = Path(file_path).read_text()
+            tool_calls = tool_calls[1:]
+            messages = messages + [{"role": "tool", "name": function_name, "content": file_content}]
+        else:
+            break
 
-    print(messages[-1].content)
+    print(messages.content)
 
     # if message.tool_calls:
     #     # Handle tool calls
