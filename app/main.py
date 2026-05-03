@@ -64,13 +64,8 @@ def execute_tool(tool_call):
         file_path = arguments["file_path"]
         content = arguments["content"]
         # If the file already exists, append to it instead of overwriting
-        if Path(file_path).exists():
-            existing_content = Path(file_path).read_text()
-            content = existing_content + "\n" + content
-        # Else, write the new content to the file
-        else: 
-            Path(file_path).write_text(content)
-        # Return the result of the write operation 
+        Path(file_path).write_text(content)
+        return f"Content written to {file_path}"
     else:
         raise RuntimeError(f"Unknown tool: {tool_call.function.name}")
 
