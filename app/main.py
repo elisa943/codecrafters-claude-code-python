@@ -45,18 +45,42 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
+    messages = [chat.choices[0].message]
+    tool_calls = messages[0].tool_calls
 
-    message = chat.choices[0].message
-    if message.tool_calls:
-        # Handle tool calls
-        tool_call = message.tool_calls[0]
-        function_name = tool_call.function.name
-        arguments = json.loads(tool_call.function.arguments)
+    while tool_calls is not None and len(tool_calls) > 0:
+        tool_call = messages[-1].tool_calls
+        function_name = tool_call[0].function.name
+        arguments = json.loads(tool_call[0].function.arguments)
         file_path = arguments["file_path"]
-        print(Path(file_path).read_text())
-    else:
-        # Print message content
-        print(message.content)
+        file_content = Path(file_path).read_text()
+        messages.append({
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+                {
+                "id": "call_abc123",
+                "type": "function",
+                "function": {
+                    "name": "Read",
+                    "arguments": "{\"file_path\": \"README.md\"}"
+                }
+                }
+            ]
+        })
+        
+        tool_calls = messages[-1].tool_calls
+
+    # if message.tool_calls:
+    #     # Handle tool calls
+    #     tool_call = message.tool_calls[0]
+    #     function_name = tool_call.function.name
+    #     arguments = json.loads(tool_call.function.arguments)
+    #     file_path = arguments["file_path"]
+    #     print(Path(file_path).read_text())
+    # else:
+    #     # Print message content
+    #     print(message.content)
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     # print("Logs from your program will appear here!", file=sys.stderr)
