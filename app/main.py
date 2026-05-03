@@ -45,31 +45,17 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
-    messages = [chat.choices[0].message]
+    messages = [[{"role": "user", "content": args.p}]]
     tool_calls = messages[0].tool_calls
 
     while tool_calls is not None and len(tool_calls) > 0:
-        tool_call = messages[-1].tool_calls
+        tool_call = messages[-1].tool_calls[0]
         function_name = tool_call[0].function.name
         arguments = json.loads(tool_call[0].function.arguments)
         file_path = arguments["file_path"]
         file_content = Path(file_path).read_text()
-        messages.append({
-            "role": "assistant",
-            "content": None,
-            "tool_calls": [
-                {
-                "id": "call_abc123",
-                "type": "function",
-                "function": {
-                    "name": "Read",
-                    "arguments": "{\"file_path\": \"README.md\"}"
-                }
-                }
-            ]
-        })
-        
-        tool_calls = messages[-1].tool_calls
+        messages.append({"role": "tool", "content": file_content})
+        tool_calls = messages[-1].tool_calls[0]
 
     print(messages[-1].content)
 
