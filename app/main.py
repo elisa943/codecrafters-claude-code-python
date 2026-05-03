@@ -50,6 +50,23 @@ def callAPI(client, messages):
             }
             }
         }
+        }, 
+        {
+        "type": "function",
+        "function": {
+            "name": "Bash",
+            "description": "Execute a shell command",
+            "parameters": {
+            "type": "object",
+            "required": ["command"],
+            "properties": {
+                "command": {
+                "type": "string",
+                "description": "The command to execute"
+                }
+            }
+            }
+        }
         }
     ]
     )
@@ -66,6 +83,14 @@ def execute_tool(tool_call):
         # If the file already exists, append to it instead of overwriting
         Path(file_path).write_text(content)
         return f"Content written to {file_path}"
+    elif tool_call.function.name == "Bash":
+        arguments = json.loads(tool_call.function.arguments)
+        command = arguments["command"]
+        result = subprocess.run(command, shell=True, capture_output=True, text=True)
+        if result.returncode != 0:
+            return f"Command failed with error: {result.stderr}"
+        else:
+            return result.stdout + result.stderr
     else:
         raise RuntimeError(f"Unknown tool: {tool_call.function.name}")
 
