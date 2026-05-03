@@ -1,8 +1,10 @@
 import argparse
 import os
 import sys
+import json 
 
 from openai import OpenAI
+from pathlib import Path
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
@@ -37,42 +39,30 @@ def main():
                 "required": ["file_path"]
                 }
             }
-        }],
-        tool_call=[
-            {
-            "choices": [
-                {
-                "index": 0,
-                "message": {
-                    "role": "assistant",
-                    "content": None,
-                    "tool_calls": [
-                    {
-                        "id": "call_abc123",
-                        "type": "function",
-                        "function": {
-                        "name": "Read",
-                        "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
-                        }
-                    }
-                    ]
-                },
-                "finish_reason": "tool_calls"
-                }
-            ]
-            }
-        ]
-        
+        }]
     )
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
+
+    message = chat.choices[0].message
+    if message.tool_calls:
+        # Handle tool calls
+        tool_call = message.tool_calls[0]
+        function_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+        file_path = arguments["file_path"]
+        print(Path(file_path).read_text())
+    else:
+        # Print message content
+        print(message.content)
+
     # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
+    # print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    # print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
