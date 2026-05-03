@@ -31,6 +31,14 @@ def callAPI(client, messages):
             }
         }]
     )
+    
+def execute_tool(tool_call):
+    if tool_call.function.name == "Read":
+        arguments = json.loads(tool_call.function.arguments)
+        file_path = arguments["file_path"]
+        return Path(file_path).read_text()
+    else:
+        raise RuntimeError(f"Unknown tool: {tool_call.function.name}")
 
 def main():
     p = argparse.ArgumentParser()
@@ -42,27 +50,7 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=[{
-            "type": "function",
-            "function": {
-                "name": "Read",
-                "description": "Read and return the contents of a file",
-                "parameters": {
-                "type": "object",
-                "properties": {
-                    "file_path": {
-                    "type": "string",
-                    "description": "The path to the file to read"
-                    }
-                },
-                "required": ["file_path"]
-                }
-            }
-        }]
-    )
+    chat = callAPI(client, [{"role": "user", "content": args.p}])
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
@@ -70,9 +58,9 @@ def main():
     messages = [{"role": "user", "content": args.p}]
 
     while True:
-        chat = callAPI(client, messages[-1])
+        chat = callAPI(client, messages)
         messages.append(chat.choices[0].message)
-        if not chat.message.tool_calls:
+        if not chat.choices[0].message.tool_calls:
             print(chat.choices[0].message.content)
             break
         
@@ -84,8 +72,6 @@ def main():
                 "tool_call_id": tool_call.id,
                 "content": result
             })
-
-    print(messages.content)
 
     # if message.tool_calls:
     #     # Handle tool calls
