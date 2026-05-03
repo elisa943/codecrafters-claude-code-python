@@ -29,14 +29,48 @@ def callAPI(client, messages):
                 "required": ["file_path"]
                 }
             }
-        }]
+        }, 
+        {
+        "type": "function",
+        "function": {
+            "name": "Write",
+            "description": "Write content to a file",
+            "parameters": {
+            "type": "object",
+            "required": ["file_path", "content"],
+            "properties": {
+                "file_path": {
+                "type": "string",
+                "description": "The path of the file to write to"
+                },
+                "content": {
+                "type": "string",
+                "description": "The content to write to the file"
+                }
+            }
+            }
+        }
+        }
+    ]
     )
-    
+
 def execute_tool(tool_call):
     if tool_call.function.name == "Read":
         arguments = json.loads(tool_call.function.arguments)
         file_path = arguments["file_path"]
         return Path(file_path).read_text()
+    elif tool_call.function.name == "Write":
+        arguments = json.loads(tool_call.function.arguments)
+        file_path = arguments["file_path"]
+        content = arguments["content"]
+        # If the file already exists, append to it instead of overwriting
+        if Path(file_path).exists():
+            existing_content = Path(file_path).read_text()
+            content = existing_content + "\n" + content
+        # Else, write the new content to the file
+        else: 
+            Path(file_path).write_text(content)
+        # Return the result of the write operation 
     else:
         raise RuntimeError(f"Unknown tool: {tool_call.function.name}")
 
