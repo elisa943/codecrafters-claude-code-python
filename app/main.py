@@ -68,37 +68,9 @@ def main():
         raise RuntimeError("no choices in response")
 
     messages = [{"role": "user", "content": args.p}]
-    chat = callAPI(client, messages)
-    if message.tool_calls:
-        tool_calls = message.tool_calls[0]
-        function_name = tool_call.function.name
-        arguments = json.loads(tool_call.function.arguments)
-        file_path = arguments["file_path"]
-        messages.append({"role": "tool", "name": function_name, "content": Path(file_path).read_text()})
-
 
     while True:
-        chat = client.chat.completions.create(
-            model="anthropic/claude-haiku-4.5",
-            messages=messages,
-            tools=[{
-                "type": "function",
-                "function": {
-                    "name": "Read",
-                    "description": "Read and return the contents of a file",
-                    "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path": {
-                        "type": "string",
-                        "description": "The path to the file to read"
-                        }
-                    },
-                    "required": ["file_path"]
-                    }
-                }
-            }]
-        )
+        chat = callAPI(client, messages[-1])
         messages.append(chat.choices[0].message)
         if not chat.message.tool_calls:
             print(chat.choices[0].message.content)
